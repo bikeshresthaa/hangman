@@ -1,9 +1,9 @@
 class Hangman
-  attr_reader :actual_word, :masked_word, :mask_index, :mask_map
+  attr_reader :secret_word, :masked_word, :mask_index, :mask_map
 
   def initialize
-    @actual_word = "violation"
-    @masked_word, @mask_index = mask_word(@actual_word)
+    @secret_word = get_random_word
+    @masked_word, @mask_index = mask_word(@secret_word)
     @mask_map = map_mask_index
   end
 
@@ -26,9 +26,11 @@ class Hangman
   end
 
   def map_mask_index
-    mapping = Hash.new { |h,k| h[k] = [] }
+    mapping = {}
     @mask_index.each do |mask_index|
-      mapping[@actual_word[mask_index]] << mask_index
+      char = @secret_word[mask_index]
+      mapping[char] ||= []
+      mapping[char] << mask_index
     end
     mapping
   end
@@ -51,12 +53,3 @@ class Hangman
     end
   end
 end
-
-man = Hangman.new
-puts man.actual_word
-print man.masked_word
-puts ""
-print man.mask_map
-puts ""
-result = man.check_input("i")
-result ? print(man.unmask_word(result, "i")) : (puts "wrong")

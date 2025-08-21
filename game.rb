@@ -1,29 +1,75 @@
 require_relative 'hangman'
 
 class Game
-  attr_reader :game, :attempts
+  attr_reader :game, :attempts, :correct_char, :incorrect_char
+
+  def self.start
+    puts "Enter \"1\" to start new game or"
+    puts "Enter \"2\" to load saved game!"
+    
+    choice = gets.chomp
+
+    if choice == "2"
+      loaded = Game.load_game
+      
+      if loaded
+        loaded.play
+      else
+        puts "Sorry! Couldnt load previous game!"
+        puts "Starting new game.."
+        Game.new.play
+      end
+    else
+      Game.new.play
+    end
+  end
 
   def initialize
     @game = Hangman.new()
     @attempts = 6
+    @correct_char = []
+    @incorrect_char = []
   end
 
   def get_input
-    puts "Enter your guess: "
-    gets.chomp
+    puts "Enter your guess (or type \"save\" to save & exit! ): "
+    input = gets.chomp.downcase
+
+    if input == "save"
+      save_game
+      puts "Saved game! Run again to continue!"
+      exit
+    end
+    input
+  end
+
+  def save_game
+    File.open("savegame.dat", "wb") do |file|
+      Marshal.dump(self, file)
+    end
+    puts "File saved! Exiting.."
+  end
+
+  def self.load_game
+    if File.exist?("savegame.dat")
+      File.open("savegame.dat", "rb") do |file|
+        Marshal.load(file)
+      end
+    else
+      puts "No saved game file found!"
+      nil
+    end
   end
 
   def game_loop
-    correct_char = []
-    incorrect_char = []
 
     while @attempts != 0 do
-      display(correct_char, incorrect_char)
+      display
       input = get_input
       result = @game.check_input(input)
 
       if result
-        correct_char << input
+        @correct_char << input
         @game.unmask_word(result, input)
         if !@game.masked_word.include?("_")
           puts "YAYY!! YOU GOT IT!!"
@@ -32,11 +78,11 @@ class Game
         end
       else
         @attempts -= 1
-        incorrect_char << input
+        @incorrect_char << input
       end
     end
 
-    display(correct_char, incorrect_char)
+    display
     puts "You Lost!"
     puts "The word is: #{@game.actual_word}"
   end
@@ -45,15 +91,14 @@ class Game
     game_loop
   end
 
-  def display(correct_char, incorrect_char)
+  def display
     puts @game.masked_word.join(" ")
     puts "Attempts: #{@attempts}"
-    puts "Correct letters: #{correct_char.join(", ")}"
-    puts "Incorrect letters: #{incorrect_char.join(", ")}"
+    puts "Correct letters: #{@correct_char.join(", ")}"
+    puts "Incorrect letters: #{@incorrect_char.join(", ")}"
     puts ""
   end
 
 end
 
-game = Game.new()
-game.play 
+Game.start
