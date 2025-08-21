@@ -1,9 +1,10 @@
 class Hangman
-  attr_reader :actual_word, :masked_word
+  attr_reader :actual_word, :masked_word, :mask_index, :mask_map
 
   def initialize
     @actual_word = get_random_word
-    @masked_word = mask_word(@actual_word)
+    @masked_word, @mask_index = mask_word(@actual_word)
+    @mask_map = map_mask_index
   end
 
   def get_random_word
@@ -21,11 +22,15 @@ class Hangman
     masked = characters
       .map.with_index { |char, i| hide_index.include?(i) ? "_" : char }
     
-    masked
+    [masked, hide_index]
+  end
+
+  def map_mask_index
+    mapping = Hash.new { |h,k| h[k] = [] }
+    @mask_index.each do |mask_index|
+      mapping[@actual_word[mask_index]] << mask_index
+    end
+    mapping
   end
 end
 
-hangman = Hangman.new()
-print hangman.actual_word[0..4]
-puts ""
-print hangman.masked_word
